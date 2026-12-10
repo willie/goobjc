@@ -1,0 +1,8 @@
+true 0 0
+true 5 5
+true 13 11
+true 9 3
+true 13 11
+true 10 10
+STRASSE
+invalid UTF-8 gives nil: true

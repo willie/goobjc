@@ -1,0 +1,17 @@
+filled
+description: gamma,alpha,beta
+sorted: alpha,beta,gamma
+array containsObject: beta true
+array containsObject: delta false
+set containsObject: beta true
+set containsObject: delta false
+array containsObject: string false
+sum:b:c:d:e:f: 21
+  freed beta
+  freed delta
+used
+dropped the set
+  freed beta
+  freed alpha
+  freed gamma
+dropped the array

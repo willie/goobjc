@@ -1,0 +1,16 @@
+two Go references
+  name a
+  dropped one
+  dealloc a
+  dropped both
+a Go reference and an NSMutableArray
+  dropped the Go reference
+  dealloc b
+  emptied the array
+subclass of a Go class
+  dealloc c
+  dropped it
+local variable
+  made true
+  dealloc d
+  returned

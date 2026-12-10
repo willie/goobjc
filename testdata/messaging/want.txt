@@ -1,0 +1,21 @@
+length 12
+characterAtIndex: 1 233
+hasPrefix: hé true
+hasPrefix: x false
+compare:options: -1
+padded abc+-+-
+getCString: true abc
+doubleValue +3.250000e+000
+numberWithInt: -7 intValue -7
+numberWithInt: -7 longLongValue -7
+numberWithInt: -7 doubleValue -7.000000e+000
+numberWithShort: -2 shortValue -2
+numberWithBool: YES boolValue true
+numberWithBool: NO boolValue false
+count 2
+objectAtIndex: 0 héllo, world true
+isEqual: true
+containsObject: true
+componentsJoinedByString: héllo, world | -7
+calendar 13 45 30
+nil receiver 0 true
