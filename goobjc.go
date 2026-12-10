@@ -18,9 +18,9 @@
 // arguments, struct results, or variadic arguments need a C shim of their
 // own.
 //
-// TinyGo's -gc=rc is not safe for use by more than one thread at a time, so
-// all calls into this package, all Go methods, and the last release of any
-// instance of a Go class must happen on one thread.
+// TinyGo without a scheduler is not safe for use by more than one thread at
+// a time. The caller must make all calls into this package, all Go methods,
+// and the last release of any instance of a Go class happen on one thread.
 package goobjc
 
 /*
@@ -211,8 +211,9 @@ func (o *Object) SendObject(sel Sel, args ...*Object) *Object {
 
 // RetainAutorelease returns o's pointer with one more reference, owned by
 // the current autorelease pool. A Go method returns an object this way,
-// unless it is a copy, mutableCopy, new, alloc or init method, whose caller
-// owns the result: that one returns Send(o.ID(), Selector("retain")).
+// unless it is an alloc, new, copy or mutableCopy method, whose caller owns
+// the result: that one returns Send(o.ID(), Selector("retain")). An init method
+// returns self as it is.
 func (o *Object) RetainAutorelease() uintptr {
 	r := uintptr(C.goobjc_retainAutorelease(C.uintptr_t(o.ID())))
 	runtime.KeepAlive(o)

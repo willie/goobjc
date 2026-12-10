@@ -14,6 +14,7 @@ typedef void (*IMP)(void);
 
 Class objc_allocateClassPair(Class super, const char *name, unsigned long extra);
 void objc_registerClassPair(Class cls);
+void objc_disposeClassPair(Class cls);
 Class object_getClass(id obj);
 Class class_getSuperclass(Class cls);
 _Bool class_addMethod(Class cls, SEL name, IMP imp, const char *types);
@@ -39,6 +40,7 @@ static uintptr_t goobjc_allocateClass(uintptr_t super, const char *name) {
 	if (!class_getInstanceVariable((Class)super, GOOBJC_IVAR)) {
 		if (!class_addIvar(cls, GOOBJC_IVAR, sizeof(void *), 3, "^v") ||
 		    !class_addMethod(cls, sel_registerName("dealloc"), (IMP)goobjcDealloc, "v@:")) {
+			objc_disposeClassPair(cls);
 			return 0;
 		}
 	}
@@ -89,7 +91,8 @@ import "unsafe"
 // calls the superclass's dealloc and then releases the value, so a Go class
 // must not define dealloc itself. A Go value that refers back to its own instance
 // forms a cycle, which -gc=rc never frees. The superclass must not copy its
-// instances byte for byte, as NSCell does: the copy would not own the value. NewClass panics if the class
+// instances byte for byte, as NSCell does. The copy would share the value
+// without a reference to it, and the value would be released twice. NewClass panics if the class
 // cannot be created, for example because the name is taken.
 func NewClass(name string, super Class) Class {
 	cname := C.CString(name)
