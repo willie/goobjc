@@ -10,6 +10,43 @@ package main
 /*
 #include <stdint.h>
 uintptr_t lifetimeName(uintptr_t self, uintptr_t cmd);
+void lifetimeHook(uintptr_t self, uintptr_t cmd);
+
+typedef struct objc_object *id;
+typedef struct objc_selector *SEL;
+typedef struct objc_class *Class;
+typedef void (*IMP)(void);
+struct super { id receiver; Class cls; };
+Class objc_getClass(const char *name);
+SEL sel_registerName(const char *name);
+void objc_msgSend(void);
+void objc_msgSendSuper(void);
+Class objc_allocateClassPair(Class super, const char *name, unsigned long extra);
+_Bool class_addMethod(Class cls, SEL name, IMP imp, const char *types);
+void objc_registerClassPair(Class cls);
+
+// A class written in C whose init and dealloc call the hook method, which a
+// Go subclass defines.
+static id baseInit(id self, SEL cmd) {
+	struct super sup = {self, objc_getClass("NSObject")};
+	self = ((id (*)(struct super *, SEL))objc_msgSendSuper)(&sup, cmd);
+	((void (*)(id, SEL))objc_msgSend)(self, sel_registerName("hook"));
+	return self;
+}
+
+static void baseDealloc(id self, SEL cmd) {
+	((void (*)(id, SEL))objc_msgSend)(self, sel_registerName("hook"));
+	struct super sup = {self, objc_getClass("NSObject")};
+	((void (*)(struct super *, SEL))objc_msgSendSuper)(&sup, cmd);
+}
+
+static uintptr_t makeBase(void) {
+	Class c = objc_allocateClassPair(objc_getClass("NSObject"), "LifetimeBase", 0);
+	class_addMethod(c, sel_registerName("init"), (IMP)baseInit, "@@:");
+	class_addMethod(c, sel_registerName("dealloc"), (IMP)baseDealloc, "v@:");
+	objc_registerClassPair(c);
+	return (uintptr_t)c;
+}
 */
 import "C"
 
@@ -31,6 +68,11 @@ func newTracked(name string) unsafe.Pointer {
 //export lifetimeName
 func lifetimeName(self, cmd uintptr) uintptr {
 	return goobjc.NSString((*tracked)(goobjc.Value(self)).name).RetainAutorelease()
+}
+
+//export lifetimeHook
+func lifetimeHook(self, cmd uintptr) {
+	println("  hook", (*tracked)(goobjc.Value(self)).name)
 }
 
 type refs struct {
@@ -67,7 +109,14 @@ func main() {
 	println("  dropped it")
 
 	println("local variable")
-	local(r.class)
+	local(r.class, "d")
+	println("  returned")
+
+	println("Go methods called by the superclass's init and dealloc")
+	hooked := goobjc.NewClass("LifetimeHooked", goobjc.Class(C.makeBase()))
+	hooked.AddMethod(goobjc.Selector("hook"), unsafe.Pointer(C.lifetimeHook), "v@:")
+	hooked.Register()
+	local(hooked, "e")
 	println("  returned")
 }
 
@@ -98,7 +147,7 @@ func subclass(r *refs) {
 }
 
 //go:noinline
-func local(class goobjc.Class) {
-	o := class.New(newTracked("d"))
+func local(class goobjc.Class, name string) {
+	o := class.New(newTracked(name))
 	println("  made", o != nil)
 }

@@ -25,6 +25,7 @@ SEL sel_registerName(const char *name);
 void objc_msgSendSuper(void);
 
 void goobjcDealloc(uintptr_t self, uintptr_t cmd);
+void tinygo_release(void *p);
 
 #define GOOBJC_IVAR "goobjcValue"
 
@@ -83,8 +84,8 @@ import "unsafe"
 // NewClass creates a class named name with superclass super. Add its methods
 // with [Class.AddMethod], then call [Class.Register]. Each instance holds one
 // Go pointer, its value (see [Class.New] and [Value]); the class's dealloc
-// releases the value and calls the superclass's dealloc, so a Go class must
-// not define dealloc itself. A Go value that refers back to its own instance
+// calls the superclass's dealloc and then releases the value, so a Go class
+// must not define dealloc itself. A Go value that refers back to its own instance
 // forms a cycle, which -gc=rc never frees. NewClass panics if the class
 // cannot be created, for example because the name is taken.
 func NewClass(name string, super Class) Class {
@@ -116,10 +117,18 @@ func (c Class) Register() {
 }
 
 // New returns a new instance of c, initialized with init, whose Go value is
-// value. The instance keeps value alive until it is deallocated.
+// value. The instance keeps value alive until it is deallocated. New panics
+// if the instance cannot be made.
 func (c Class) New(value unsafe.Pointer) *Object {
-	o := Own(Send(uintptr(c), Selector("new")))
-	*slot(o.id) = value // the store retains value
+	id := Send(uintptr(c), Selector("alloc"))
+	if id == 0 {
+		panic("goobjc: alloc returned nil")
+	}
+	*slot(id) = value // the store retains value, and init can use it
+	o := Own(Send(id, Selector("init")))
+	if o == nil {
+		panic("goobjc: init returned nil")
+	}
 	return o
 }
 
@@ -139,6 +148,8 @@ func slot(o uintptr) *unsafe.Pointer {
 
 //export goobjcDealloc
 func goobjcDealloc(self, cmd uintptr) {
-	*slot(self) = nil // the store releases the Go value
+	// The superclass's dealloc may still call Go methods, and frees the slot.
+	value := *slot(self)
 	C.goobjc_superDealloc(C.uintptr_t(self))
+	C.tinygo_release(value) // the reference the slot held
 }

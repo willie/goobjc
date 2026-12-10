@@ -10,8 +10,9 @@
 // ([NewClass]) needs -gc=rc.
 //
 // [Send] passes up to six word-sized arguments: pointers, integers of any
-// width, and BOOL. On darwin/arm64 and darwin/amd64 all of these travel in
-// general registers, so one function covers every such method signature.
+// width, and BOOL. On darwin/arm64 and darwin/amd64 each of these takes one
+// general register or one stack word, so one function covers every such
+// method signature.
 // Convert the result to the method's return type: uint8(r) != 0 for BOOL,
 // int32(r) for int, and so on. Methods with floating point or struct
 // arguments, struct results, or variadic arguments need a C shim of their
@@ -104,8 +105,7 @@ func Selector(name string) Sel {
 	return Sel(uintptr(unsafe.Pointer(C.sel_registerName(cname))))
 }
 
-// maxArgs is the number of arguments after self and _cmd that fit in
-// registers on darwin/arm64.
+// maxArgs is the number of arguments after self and _cmd that Send passes.
 const maxArgs = 6
 
 // Send sends the message sel to receiver with word-sized args and returns
@@ -216,7 +216,8 @@ func NSString(s string) *Object {
 	return Own(uintptr(C.goobjc_newString(unsafe.Pointer(unsafe.StringData(s)), C.ulong(len(s)))))
 }
 
-// GoString returns the contents of the NSString o, or "" for nil.
+// GoString returns the contents of the NSString o, or "" for nil and for a
+// string that is not valid UTF-16, such as one with half a surrogate pair.
 func GoString(o *Object) string {
 	if o == nil {
 		return ""

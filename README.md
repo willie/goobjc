@@ -63,15 +63,16 @@ func main() {
 - Methods that return autoreleased objects need an autorelease pool:
   `WithAutoreleasePool`.
 - An instance of a Go class keeps its Go value alive until it is
-  deallocated. Go classes must not define `dealloc`. A Go value that refers
+  deallocated. The value is there for Go methods called from the
+  superclass's `init` and `dealloc`. Go classes must not define `dealloc`. A Go value that refers
   back to its own instance is a cycle and is never freed.
 - Under `-gc=rc` a reference held by a local variable is dropped when the
   function returns, not when the variable is overwritten.
 
 ## Tests
 
-`tinygo test -scheduler=none` does not build on darwin, so the tests are
-programs under `testdata/` with expected output, run by a standard Go test:
+`tinygo test` starts goroutines, which `-gc=rc` does not have, so the tests
+are programs under `testdata/` with expected output, run by a standard Go test:
 
 ```
 TINYGO=/path/to/tinygo go test .

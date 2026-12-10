@@ -14,3 +14,9 @@ local variable
   made true
   dealloc d
   returned
+Go methods called by the superclass's init and dealloc
+  hook e
+  made true
+  hook e
+  dealloc e
+  returned

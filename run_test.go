@@ -2,8 +2,8 @@
 
 package goobjc
 
-// tinygo test cannot build a test binary with -scheduler=none on darwin, so
-// the tests are programs under testdata, each with the output it must print
+// tinygo test starts goroutines, which -gc=rc does not have, so the tests
+// are programs under testdata, each with the output it must print
 // in want.txt. This test runs them with the TinyGo named by $TINYGO (default:
 // tinygo on $PATH).
 
