@@ -10,6 +10,10 @@ tinygo run -gc=rc -scheduler=none ./yourprogram
 
 Messaging and strings work with any `-gc`; defining classes needs `-gc=rc`.
 
+It needs the TinyGo on the `rc-pass` branch of
+[willie/tinygo](https://github.com/willie/tinygo/tree/rc-pass), which has
+`-gc=rc`.
+
 ## Example
 
 ```go
