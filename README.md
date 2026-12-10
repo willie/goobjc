@@ -63,7 +63,11 @@ func main() {
   the result of `alloc`, `new`, `copy`, `mutableCopy`, or `init` after
   `alloc`. `NSString` and `Class.New` return owned objects; `SendObject`
   retains its result.
-- A Go method returns an object with `o.RetainAutorelease()`.
+- A Go method returns an object with `o.RetainAutorelease()`. A `copy`,
+  `mutableCopy`, `new`, `alloc` or `init` method returns an owned one:
+  `goobjc.Send(o.ID(), goobjc.Selector("retain"))`.
+- Everything runs on one thread, including the last release of an instance
+  of a Go class.
 - Methods that return autoreleased objects need an autorelease pool:
   `WithAutoreleasePool`.
 - An instance of a Go class keeps its Go value alive until it is

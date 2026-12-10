@@ -17,6 +17,10 @@
 // int32(r) for int, and so on. Methods with floating point or struct
 // arguments, struct results, or variadic arguments need a C shim of their
 // own.
+//
+// TinyGo's -gc=rc is not safe for use by more than one thread at a time, so
+// all calls into this package, all Go methods, and the last release of any
+// instance of a Go class must happen on one thread.
 package goobjc
 
 /*
@@ -193,17 +197,22 @@ func (o *Object) SendFloat64(sel Sel, args ...uintptr) float64 {
 // and returns the result retained, so it suits methods whose result the
 // caller does not own.
 func (o *Object) SendObject(sel Sel, args ...*Object) *Object {
-	ids := make([]uintptr, len(args))
+	if len(args) > maxArgs {
+		panic("goobjc: more than 6 message arguments")
+	}
+	var ids [maxArgs]uintptr
 	for i, a := range args {
 		ids[i] = a.ID()
 	}
-	r := Retain(o.Send(sel, ids...))
+	r := Retain(o.Send(sel, ids[:len(args)]...))
 	runtime.KeepAlive(args)
 	return r
 }
 
 // RetainAutorelease returns o's pointer with one more reference, owned by
-// the current autorelease pool. A Go method returns an object this way.
+// the current autorelease pool. A Go method returns an object this way,
+// unless it is a copy, mutableCopy, new, alloc or init method, whose caller
+// owns the result: that one returns Send(o.ID(), Selector("retain")).
 func (o *Object) RetainAutorelease() uintptr {
 	r := uintptr(C.goobjc_retainAutorelease(C.uintptr_t(o.ID())))
 	runtime.KeepAlive(o)

@@ -37,8 +37,10 @@ static uintptr_t goobjc_allocateClass(uintptr_t super, const char *name) {
 		return 0;
 	}
 	if (!class_getInstanceVariable((Class)super, GOOBJC_IVAR)) {
-		class_addIvar(cls, GOOBJC_IVAR, sizeof(void *), 3, "^v");
-		class_addMethod(cls, sel_registerName("dealloc"), (IMP)goobjcDealloc, "v@:");
+		if (!class_addIvar(cls, GOOBJC_IVAR, sizeof(void *), 3, "^v") ||
+		    !class_addMethod(cls, sel_registerName("dealloc"), (IMP)goobjcDealloc, "v@:")) {
+			return 0;
+		}
 	}
 	return (uintptr_t)cls;
 }
@@ -86,7 +88,8 @@ import "unsafe"
 // Go pointer, its value (see [Class.New] and [Value]); the class's dealloc
 // calls the superclass's dealloc and then releases the value, so a Go class
 // must not define dealloc itself. A Go value that refers back to its own instance
-// forms a cycle, which -gc=rc never frees. NewClass panics if the class
+// forms a cycle, which -gc=rc never frees. The superclass must not copy its
+// instances byte for byte, as NSCell does: the copy would not own the value. NewClass panics if the class
 // cannot be created, for example because the name is taken.
 func NewClass(name string, super Class) Class {
 	cname := C.CString(name)
