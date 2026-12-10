@@ -118,18 +118,18 @@ func (c Class) Register() {
 
 // New returns a new instance of c, initialized with init, whose Go value is
 // value. The instance keeps value alive until it is deallocated. New panics
-// if the instance cannot be made.
+// if alloc fails or init returns anything but the instance.
 func (c Class) New(value unsafe.Pointer) *Object {
 	id := Send(uintptr(c), Selector("alloc"))
 	if id == 0 {
 		panic("goobjc: alloc returned nil")
 	}
 	*slot(id) = value // the store retains value, and init can use it
-	o := Own(Send(id, Selector("init")))
-	if o == nil {
-		panic("goobjc: init returned nil")
+	// Another object would not have the value.
+	if Send(id, Selector("init")) != id {
+		panic("goobjc: init did not return the instance")
 	}
-	return o
+	return Own(id)
 }
 
 // Value returns the Go value of self, an instance of a class made by
